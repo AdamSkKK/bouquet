@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A bouquet for you</title>
+<meta name="claude:search" content="An animated bouquet of pink roses built from tiny letters, turning on a dark background with falling petals and a gift tag. Tap to watch it bloom again.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{height:100%;margin:0;background:#0a0609}
+canvas{width:100%;height:100%;object-fit:contain;display:block}
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="1280" aria-label="A turning bouquet of pink roses made of letters"></canvas>
+<script>
+const TAG="for you", LETTERS="iloveyoualwaysandforever", TAU=Math.PI*2;
+const ctx=document.getElementById("c").getContext("2d"), pts=[], cache={};
+function add(x,y,z,c){
+  pts.push({x,y,z,c:c.map(v=>Math.min(255,Math.round(v/24)*24)),ch:LETTERS[pts.length%LETTERS.length]});
+}
+function rose(c,n,size){
+  const l=Math.hypot(...n); n=n.map(v=>v/l);
+  const al=Math.hypot(n[1],n[0]), a=[n[1]/al,-n[0]/al,0];
+  const b=[n[1]*a[2]-n[2]*a[1],n[2]*a[0]-n[0]*a[2],n[0]*a[1]-n[1]*a[0]];
+  for(let k=0;k<6;k++){
+    const f=k/5, petals=k<2?3:5, cols=Math.floor(7+9*f);
+    for(let j=0;j<petals;j++) for(let i=0;i<cols;i++) for(let m=0;m<6;m++){
+      const u=i/(cols-1)*2-1, v=.1+.9*m/5;
+      const g=j*TAU/petals+k*1.1+u*Math.PI/petals*1.15;
+      const r=size*(.12+.88*f)*(.55+.45*v+.12*f*v**4);
+      const h=size*(.62-.5*f)*v*(1-.35*u*u)+size*.08*(k%2);
+      const p=c.map((q,d)=>q+r*Math.cos(g)*a[d]+r*Math.sin(g)*b[d]+h*n[d]);
+      const s=v*v;
+      add(p[0],p[1],p[2],[150+105*s,8+(52+110*f)*s,70+(60+80*f)*s]);
+    }
+  }
+}
+[[[0,205,45],[0,.75,.66],92],[[-145,160,35],[-.55,.7,.45],74],[[145,160,35],[.55,.7,.45],74],
+ [[-80,250,-55],[-.3,.95,-.1],72],[[85,255,-55],[.3,.95,-.1],72],[[0,115,125],[0,.45,.9],68],
+ [[0,235,-135],[0,.8,-.6],70]].forEach(([c,n,s])=>{
+  rose(c,n,s);
+  for(let i=0;i<30;i++){const t=i/29; add(c[0]*t,-120+(c[1]+120)*t,c[2]*t,[50,130,85]);}
+});
+for(let i=0;i<700;i++){
+  const g=Math.random()*TAU;
+  add(185*Math.cos(g)+Math.random()*28-14,80+Math.random()*100,135*Math.sin(g),[45,135,90]);
+}
+for(let i=0;i<36;i++){
+  const t=i/35, n=Math.floor(20+70*t), r=22+210*t**1.1;
+  for(let j=0;j<n;j++){
+    const g=j*TAU/n;
+    add(r*Math.cos(g),-120+t*(210-85*Math.max(0,Math.sin(g))+22*Math.cos(g*6)),r*.75*Math.sin(g),[205,180,195]);
+  }
+}
+for(let i=0;i<16;i++) for(let j=0;j<32;j++){
+  const t=i/15, r=22+55*t, g=j*TAU/32;
+  add(r*Math.cos(g),-120-150*t,r*Math.sin(g),[190,165,182]);
+}
+for(const w of [-6,0,6]) for(const side of [-1,1]) for(let i=0;i<80;i++){
+  const t=i/79, s=t*TAU;
+  add(side*105*(1-Math.cos(s))/2,-120+34*Math.sin(s)+w,80,[255,225,238]);
+  add(side*75*t+w,-120-150*t,80,[255,225,238]);
+}
+function sprite(ch,col){
+  const key=ch+col;
+  if(!cache[key]){
+    const e=document.createElement("canvas"); e.width=e.height=16;
+    const g=e.getContext("2d");
+    g.font="bold 12px monospace"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="rgb("+col+")"; g.fillText(ch,8,8); cache[key]=e;
+  }
+  return cache[key];
+}
+const petals=Array.from({length:35},()=>({x:Math.random()*720,y:Math.random()*1280,v:40+Math.random()*70,p:Math.random()*TAU}));
+let start=null;
+document.body.onclick=()=>start=null;
+function words(text,y,a){
+  if(a<=0)return;
+  ctx.globalAlpha=Math.min(1,a); ctx.fillStyle="#ffd7e8"; ctx.font="bold 34px monospace";
+  ctx.fillText(text,360,y); ctx.globalAlpha=1;
+}
+function frame(now){
+  if(start===null)start=now;
+  const t=(now-start)/1000, bloom=1-(1-Math.min(1,t/3))**3, grow=.35+.65*bloom;
+  const yaw=.6*Math.sin(t*.63), cy=Math.cos(yaw), sy=Math.sin(yaw), ct=Math.cos(.3), st=Math.sin(.3);
+  const glow=ctx.createRadialGradient(360,550,20,360,550,560);
+  glow.addColorStop(0,"#520a28"); glow.addColorStop(1,"#0a0609");
+  ctx.fillStyle=glow; ctx.fillRect(0,0,720,1280);
+  for(const p of pts){
+    const x=p.x*grow*cy+p.z*grow*sy, z0=p.z*grow*cy-p.x*grow*sy, y0=p.y*grow;
+    const y=y0*ct-z0*st, z=y0*st+z0*ct, k=1375/(1100-z);
+    p.sx=360+x*k; p.sy=666-y*k; p.d=z;
+  }
+  pts.sort((a,b)=>a.d-b.d);
+  for(const p of pts){
+    ctx.globalAlpha=Math.max(.4,Math.min(1,.78+p.d/500));
+    ctx.drawImage(sprite(p.ch,p.c),p.sx-8,p.sy-8);
+  }
+  ctx.globalAlpha=1;
+  ctx.fillStyle="#e0457f";
+  for(const p of petals){
+    ctx.beginPath();
+    ctx.ellipse(p.x+35*Math.sin(t+p.p),(p.y+p.v*t)%1280,11,7,t+p.p,0,TAU); ctx.fill();
+  }
+  const tx=510+8*Math.sin(t*2), ty=940;
+  ctx.strokeStyle="#ffc8e1"; ctx.lineWidth=2; ctx.fillStyle="#1e0816";
+  ctx.beginPath(); ctx.moveTo(360,815); ctx.lineTo(tx-80,ty); ctx.stroke();
+  ctx.beginPath(); ctx.rect(tx-90,ty-28,180,56); ctx.fill(); ctx.stroke();
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillStyle="#ffe1ee"; ctx.font="bold 24px monospace"; ctx.fillText(TAG,tx,ty,160);
+  words("I picked these in code,",140,Math.min(t-.5,7-t));
+  words("so they never wilt.",1120,t-8);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
